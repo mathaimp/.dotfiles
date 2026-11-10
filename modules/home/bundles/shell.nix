@@ -27,6 +27,7 @@
         wget
         ncdu
         duf
+        dust
         which
         trash-cli
         tealdeer

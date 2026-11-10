@@ -46,7 +46,23 @@
           http-connections = 50;
           warn-dirty = false;
           log-lines = 50;
+
+          # Limit build parallelism
+          max-jobs = 2; # concurrent derivations
+          cores = 6; # threads per derivation
         };
+
+        # Run builds at low priority so the desktop stays responsive
+        daemonCPUSchedPolicy = "batch";
+        daemonIOSchedClass = "idle";
+      };
+
+      # Hard resource caps for everything the nix daemon builds
+      systemd.services.nix-daemon.serviceConfig = {
+        CPUQuota = "800%"; # at most 8 of 16 threads
+        MemoryHigh = "8G"; # throttle above this
+        MemoryMax = "10G"; # OOM-kill builds above this
+        Nice = 10;
       };
 
       # System AutoUpgrade

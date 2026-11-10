@@ -17,7 +17,6 @@
         };
 
         audio.enable = true;
-        jack.enable = true;
         pulse.enable = true;
         wireplumber.enable = true;
         wireplumber.configPackages = lib.mkIf config.hardware.bluetooth.enable [
