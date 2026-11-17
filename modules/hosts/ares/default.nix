@@ -30,7 +30,7 @@
 
         self.nixosModules.avahi
         self.nixosModules.docker
-        self.nixosModules.keyd
+        # self.nixosModules.keyd
         self.nixosModules.tailscale
         self.nixosModules.printing
 
@@ -62,6 +62,14 @@
         useUserPackages = true;
         useGlobalPkgs = true;
       };
+
+      # Keyboard (VIA/config tool) hidraw access
+      services.udev.extraRules = ''
+        KERNEL=="hidraw*", ATTRS{idVendor}=="258a", ATTRS{idProduct}=="010c", MODE="0660", GROUP="users"
+        KERNEL=="hidraw*", ATTRS{idVendor}=="0603", ATTRS{idProduct}=="1020", MODE="0660", GROUP="users"
+        SUBSYSTEM=="usb", ATTR{idVendor}=="258a", ATTR{idProduct}=="010c", MODE="0660", GROUP="users"
+        SUBSYSTEM=="usb", ATTR{idVendor}=="0603", ATTR{idProduct}=="1020", MODE="0660", GROUP="users"
+      '';
 
       networking.hostName = "ares";
       system.stateVersion = "24.05";

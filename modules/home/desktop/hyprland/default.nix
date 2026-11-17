@@ -69,7 +69,6 @@
           config = {
             input = {
               numlock_by_default = true;
-              kb_options = "ctrl:nocaps";
             };
             general = {
               gaps_out = 6;

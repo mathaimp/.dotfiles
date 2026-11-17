@@ -8,7 +8,7 @@
       programs.vesktop.enable = true;
 
       home.packages = with pkgs; [
-        tsukimi
+        # tsukimi
         evince
         libreoffice
         obsidian
