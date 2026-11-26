@@ -1,7 +1,7 @@
 {
   perSystem = { pkgs, ... }: {
     # nix fmt
-    formatter = pkgs.nixpkgs-fmt;
+    formatter = pkgs.nixfmt-tree;
 
     # nix develop
     devShells.default = pkgs.mkShell {

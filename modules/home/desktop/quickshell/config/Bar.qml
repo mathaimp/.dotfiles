@@ -146,10 +146,30 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 4
 
+            // Sort key: ext-workspace coordinates where the compositor provides them (niri),
+            // else the numeric workspace name. Hyprland sends empty coordinates, which made
+            // the old coordinates-only comparator return NaN and left the order arbitrary.
+            // Other non-numeric names sort last, by name.
+            function sortKey(w) {
+                const c = w.coordinates?.[0];
+                if (c !== undefined)
+                    return c;
+                const n = parseInt(w.name, 10);
+                return isNaN(n) ? Infinity : n;
+            }
+
+            function compareWorkspaces(a, b) {
+                const ka = sortKey(a), kb = sortKey(b);
+                if (ka !== kb)
+                    return ka < kb ? -1 : 1;
+                return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+            }
+
             Repeater {
                 model: (WindowManager.screenProjection(bar.screen)?.windowsets ?? [])
-                    .filter(w => w.shouldDisplay)
-                    .sort((a, b) => a.coordinates[0] - b.coordinates[0])
+                    // Hyprland special workspaces (scratchpads) get no pill.
+                    .filter(w => w.shouldDisplay && !w.name.startsWith("special:"))
+                    .sort(workspaces.compareWorkspaces)
 
                 delegate: Item {
                     id: ws
