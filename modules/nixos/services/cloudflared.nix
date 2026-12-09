@@ -1,5 +1,5 @@
 {
-  flake.nixosModules.clourflared =
+  flake.nixosModules.cloudflared =
     {
       config,
       ...

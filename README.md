@@ -38,7 +38,7 @@ To get a working build without sops, follow **`proteus`** — it sets `preferenc
 | OS | NixOS (nixos-unstable) |
 | Flake layout | flake-parts + import-tree |
 | WM | Hyprland (niri also wired up) |
-| Shell | Quickshell (QML bar, control center, launcher, notifications), colours from Stylix |
+| Bar / widgets | Quickshell (QML bar, control center, launcher, notifications), colours from Stylix |
 | Theming | Stylix (Nord, dark) + Papirus icons |
 | Terminal | Ghostty (Kitty also wired up) |
 | Editor | Neovim ([separate repo](https://github.com/mathaimp/nvim), submodule) + Zed |

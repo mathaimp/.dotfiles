@@ -22,7 +22,6 @@
         uv
 
         # Notes
-        obsidian
         inputs.nixpkgs-zotero.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zotero # pinned, see flake.nix
 
         # robotics

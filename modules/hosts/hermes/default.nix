@@ -34,7 +34,7 @@
         self.nixosModules.jellyseerr
         self.nixosModules.glance
         self.nixosModules.prowlarr
-        self.nixosModules.qbittorent
+        self.nixosModules.qbittorrent
         self.nixosModules.radarr
         self.nixosModules.sonarr
         self.nixosModules.tailscale

@@ -1,5 +1,5 @@
 {
-  flake.nixosModules.qbittorent =
+  flake.nixosModules.qbittorrent =
     {
       config,
       ...
