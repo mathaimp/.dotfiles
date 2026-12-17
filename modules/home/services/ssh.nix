@@ -14,6 +14,9 @@
             ## FOR SAFETY, DO NOT OVERRIDE !! ##
             ForwardAgent = lib.mkForce false;
             HashKnownHosts = lib.mkForce true;
+            # Only offer keys named by IdentityFile (or the default ~/.ssh/id_ed25519),
+            # never every key in the agent — keeps id_github from leaking to other hosts.
+            IdentitiesOnly = true;
 
             AddKeysToAgent = "yes";
             ServerAliveInterval = 60;
@@ -71,6 +74,20 @@
           "void" = {
             User = "mathai.mathew";
             HostName = "10.1.69.56";
+            IdentityFile = "${config.home.homeDirectory}/.ssh/id_ed25519";
+            IdentitiesOnly = true;
+          };
+
+          "agni" = {
+            User = "mathai.mathew";
+            HostName = "10.1.69.59";
+            IdentityFile = "${config.home.homeDirectory}/.ssh/id_ed25519";
+            IdentitiesOnly = true;
+          };
+
+          "turing" = {
+            User = "mathai.mathew";
+            HostName = "10.8.0.80";
             IdentityFile = "${config.home.homeDirectory}/.ssh/id_ed25519";
             IdentitiesOnly = true;
           };
