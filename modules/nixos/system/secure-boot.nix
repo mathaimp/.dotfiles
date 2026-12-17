@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   flake.nixosModules.secure-boot =
     {
@@ -7,23 +6,25 @@
       ...
     }:
     {
-      imports = [
-        inputs.lanzaboote.nixosModules.lanzaboote
-      ];
-
       options.preferences.secure-boot.wait-for-network = lib.mkOption {
         type = lib.types.bool;
         default = false;
       };
 
-      # Lanzaboote replaces systemd boot
+      # Limine signs itself with the sbctl keys in /var/lib/sbctl.
+      # Enabling secureBoot also forces enrollConfig, validateChecksums and
+      # panicOnChecksumMismatch, and disables the boot menu editor.
       config = {
         boot = {
-          loader.systemd-boot.enable = lib.mkForce false;
           initrd.systemd.network.wait-online.enable = config.preferences.secure-boot.wait-for-network;
-          lanzaboote = {
-            enable = true;
-            pkiBundle = "/var/lib/sbctl";
+          loader = {
+            systemd-boot.enable = lib.mkForce false;
+            efi.canTouchEfiVariables = true;
+            limine = {
+              enable = true;
+              maxGenerations = 20; # Not enough space in /boot =(
+              secureBoot.enable = true;
+            };
           };
         };
       };
