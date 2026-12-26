@@ -26,7 +26,6 @@
           nixd
           nil
           lazygit
-          television
         ];
       };
     };

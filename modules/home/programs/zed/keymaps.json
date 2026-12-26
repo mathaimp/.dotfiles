@@ -6,14 +6,8 @@
       "shift-k": "editor::Hover",
       "space l f": "editor::Format",
       "space d": "diagnostics::Deploy",
-      "space f f": [
-        "task::Spawn",
-        { "task_name": "file_finder", "reveal_target": "center" }
-      ],
-      "space f g": [
-        "task::Spawn",
-        { "task_name": "fulltext_search", "reveal_target": "center" }
-      ],
+      "space f f": "file_finder::Toggle",
+      "space f g": "pane::DeploySearch",
       "space o": "tab_switcher::Toggle",
       "space t": "workspace::NewCenterTerminal",
       "; ;": ["workspace::SendKeystrokes", "ctrl-tab enter"],

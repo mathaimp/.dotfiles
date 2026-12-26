@@ -5,6 +5,12 @@
       pkgs,
       ...
     }:
+    let
+      llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+      t3code = llmAgents.t3code.override {
+        providerPackages = [ pkgs.cloudflared ];
+      };
+    in
     {
       imports = [
         self.homeModules.direnv
@@ -16,7 +22,10 @@
         nvitop
         gh
 
-        inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
+        llmAgents.claude-code
+        llmAgents.antigravity-cli
+        t3code
+        t3code.desktop
 
         # python
         uv
