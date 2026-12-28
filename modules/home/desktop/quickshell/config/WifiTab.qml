@@ -4,6 +4,7 @@ import Quickshell.Networking
 
 // Wi-Fi: on/off switch and the list of networks in range (connected first, then saved, then the rest).
 // Click a network to connect or disconnect; secured networks that aren't saved ask for a password.
+// Each VPN saved in NetworkManager gets a switch above the list.
 ColumnLayout {
     id: root
 
@@ -152,6 +153,75 @@ ColumnLayout {
                 visible: !!root.device
                 checked: Networking.wifiEnabled
                 onToggled: on => Networking.wifiEnabled = on
+            }
+        }
+    }
+
+    Repeater {
+        model: root.form ? [] : Vpn.profiles
+
+        Rectangle {
+            id: vpn
+
+            required property var modelData
+            readonly property bool failed: Vpn.failedUuid === modelData.uuid
+
+            Layout.fillWidth: true
+            implicitHeight: vpnContent.implicitHeight + 24
+            radius: 12
+            color: Theme.container
+            border.width: 1
+            border.color: Theme.surface
+
+            RowLayout {
+                id: vpnContent
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                Rectangle {
+                    implicitWidth: 32
+                    implicitHeight: 32
+                    radius: 6
+                    color: Theme.surface
+
+                    Icon {
+                        anchors.centerIn: parent
+                        glyph: Glyphs.vpn
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: vpn.modelData.name
+                        elide: Text.ElideRight
+                        font.family: Theme.font
+                        font.pixelSize: 16
+                        font.bold: true
+                        color: Theme.fg
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: vpn.failed ? "Connection failed"
+                            : vpn.modelData.state === "activating" ? "Connecting…"
+                            : vpn.modelData.state === "deactivating" ? "Disconnecting…"
+                            : vpn.modelData.state === "activated" ? "Connected"
+                            : "Not connected"
+                        elide: Text.ElideRight
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                        color: vpn.failed ? Theme.critical : Qt.alpha(Theme.fg, 0.7)
+                    }
+                }
+
+                ToggleSwitch {
+                    checked: vpn.modelData.state === "activating" || vpn.modelData.state === "activated"
+                    onToggled: on => Vpn.setEnabled(vpn.modelData.uuid, on)
+                }
             }
         }
     }

@@ -25,6 +25,7 @@ Singleton {
     readonly property int wifiOff: 0xE1AF // wifi-off
     readonly property int wifiExclamation: 0xE1AF // wifi-off
     readonly property int ethernet: 0xE620 // ethernet-port
+    readonly property int vpn: 0xE1FF // shield-check
     readonly property int fileText: 0xE0CC // file-text
     readonly property int deviceDesktop: 0xE11D // monitor
     readonly property int world: 0xE0E8 // globe

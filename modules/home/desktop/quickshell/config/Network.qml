@@ -3,9 +3,12 @@ import Quickshell.Io
 import Quickshell.Networking
 
 // Network status icon with Noctalia v5's glyph logic (wifi icon by signal band, wifi-off,
-// wifi-exclamation when disconnected, ethernet when wired). Tooltip rows follow v5's network widget.
-Item {
+// wifi-exclamation when disconnected, ethernet when wired), with a shield before it while a VPN is up.
+// Tooltip rows follow v5's network widget.
+Row {
     id: root
+
+    spacing: 6
 
     // Set while the tooltip is open: IP, band and throughput are only sampled then.
     property bool detailed: false
@@ -31,7 +34,8 @@ Item {
     property real txRate: -1
     property var lastBytes: null
 
-    readonly property var tooltipRows: {
+    readonly property var tooltipRows: Vpn.connected ? networkRows.concat([["VPN", Vpn.activeName]]) : networkRows
+    readonly property var networkRows: {
         if (wiredDevice) {
             return [["Network", "Wired"], ["Interface", wiredDevice.name]].concat(detailRows());
         }
@@ -82,11 +86,12 @@ Item {
             bandProc.running = true;
     }
 
-    implicitWidth: icon.width
-    implicitHeight: icon.height
+    Icon {
+        visible: Vpn.connected
+        glyph: Glyphs.vpn
+    }
 
     Icon {
-        id: icon
         glyph: root.glyph
     }
 
