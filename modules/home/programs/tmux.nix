@@ -26,34 +26,74 @@
           printf '\a' > "$tty"
         fi
       '';
+      # Git info for the status bar: the same source, settings and format as the powerlevel10k prompt (my_git_formatter
+      # in .p10k.zsh). Read with gitstatusd, because `git status` can run programs named in a repo's own .git/config,
+      # so just entering an untrusted folder could execute code.
+      # Takes a pane id, not a path: tmux passes the command to sh, where a folder name could inject commands.
       tmuxGit = pkgs.writeShellScriptBin "tmux-git" ''
-        out=$(${pkgs.git}/bin/git -C "$1" status --porcelain=v2 --branch --show-stash 2>/dev/null) || exit 0
-        printf '%s\n' "$out" | awk '
-          /^# branch.oid/ {oid=substr($3,1,8)}
-          /^# branch.head/ {b=$3}
-          /^# branch.upstream/ {up=$3; sub(/^[^\/]*\//,"",up)}
-          /^# branch.ab/ {a=substr($3,2); d=substr($4,2)}
-          /^# stash/ {st=$3}
-          $1=="1" || $1=="2" { if (substr($2,1,1)!=".") s++; if (substr($2,2,1)!=".") m++ }
-          $1=="u" {c++}
-          $1=="?" {u++}
-          END {
-            G="#[fg=green]"; Y="#[fg=yellow]"; B="#[fg=blue]"; R="#[fg=red]"
-            if (b=="(detached)") r="#[default]@" G oid
-            else {
-              if (length(b)>32) b=substr(b,1,12) "…" substr(b,length(b)-11)
-              r=G b
-              if (up!="" && up!=b) r=r "#[default]:" G up
-            }
-            if (d>0) r=r " " G "⇣" d
-            if (a>0) r=r (d>0 ? "" : " ") G "⇡" a
-            if (st>0) r=r " " G "*" st
-            if (c>0) r=r " " R "~" c
-            if (s>0) r=r " " Y "+" s
-            if (m>0) r=r " " Y "!" m
-            if (u>0) r=r " " B "?" u
-            printf "#[fg=brightblack] | %s", r
-          }'
+        info=$(${tmux} display -p -t "$1" '#{pid} #{pane_current_path}')
+        server=''${info%% *} dir=''${info#* }
+        [ -n "$dir" ] || exit 0
+
+        # One gitstatusd per tmux server, started on first use; it exits when the server does. It keeps repos open, so
+        # refreshes are cheap. The lock keeps simultaneous refreshes from mixing up their answers.
+        run=$XDG_RUNTIME_DIR/tmux-git-$server
+        exec 9> "$run.lock" && flock -w 5 9 || exit 0
+        if [ "$(cat "/proc/$(cat "$run.pid" 2> /dev/null)/comm" 2> /dev/null)" != gitstatusd ]; then
+          rm -f "$run.req" "$run.resp"
+          mkfifo "$run.req" "$run.resp" || exit 0
+          (
+            cd /
+            exec ${pkgs.gitstatus}/bin/gitstatusd -p "$server" -t $(($(nproc) * 2)) -v FATAL -s -1 -u -1 -c -1 -d -1 -m -1
+          ) <> "$run.req" 1<> "$run.resp" 2> /dev/null 9>&- &
+          echo $! > "$run.pid"
+        fi
+
+        # The fields are listed in `gitstatusd --help`. Skip late answers to earlier requests that timed out.
+        exec 7<> "$run.req" 8<> "$run.resp"
+        printf '%s\x1f%s\x1e' $$ "$dir" >&7
+        f=()
+        until [ "''${f[0]}" = $$ ]; do
+          IFS=$'\x1f' read -rd $'\x1e' -t 5 -u 8 -a f || exit 0
+        done
+        [ "''${f[1]}" = 1 ] && [ "''${f[2]}" != "$HOME" ] || exit 0
+        commit=''${f[3]} branch=''${f[4]} upstream=''${f[5]} action=''${f[8]} tag=''${f[17]} summary=''${f[28]}
+
+        G="#[fg=green]" Y="#[fg=yellow]" B="#[fg=blue]" R="#[fg=red]" D="#[default]"
+        out=
+        # Adds a name, with the middle cut out if it's long. tmux expands this output, so # has to be doubled.
+        name() {
+          local n=$1
+          [ ''${#n} -gt 32 ] && n="''${n:0:12}…''${n: -12}"
+          out+="$G''${n//\#/##}"
+        }
+        # Adds a symbol and a count, unless it's zero.
+        count() { [ "$3" -gt 0 ] && out+="$1$2$3"; }
+        # Adds behind and ahead counts, with no space between them.
+        sync() {
+          count " $G" "$1" "$2"
+          if [ "$2" -gt 0 ]; then count "$G" "$3" "$4"; else count " $G" "$3" "$4"; fi
+        }
+
+        if [ -n "$branch" ]; then
+          name "$branch"
+        elif [ -n "$tag" ]; then
+          out+="$D##"
+          name "$tag"
+        else
+          out+="$D@$G''${commit:0:8}"
+        fi
+        [ -n "$upstream" ] && [ "$upstream" != "$branch" ] && out+="$D:$G''${upstream//\#/##}"
+        [[ $summary =~ (^|[^[:alnum:]])(wip|WIP)($|[^[:alnum:]]) ]] && out+=" ''${Y}wip"
+        sync ⇣ "''${f[15]}" ⇡ "''${f[14]}"
+        sync ⇠ "''${f[24]}" ⇢ "''${f[23]}" # the push remote
+        count " $G" "*" "''${f[16]}"
+        [ -n "$action" ] && out+=" $R$action"
+        count " $R" "~" "''${f[12]}"
+        count " $Y" + "''${f[10]}"
+        count " $Y" ! "''${f[11]}"
+        count " $B" "?" "''${f[13]}"
+        printf '#[fg=brightblack] | %s' "$out"
       '';
     in
     {
@@ -125,7 +165,7 @@
 
           # --- Right Side: User, Host, Time, Folder ---
           # Shows: User | Host | Time | Folder
-          set -g status-right "#[fg=white]#(whoami)@#H#[fg=brightblack] | #[fg=brightblack] #[fg=green]#{b:pane_current_path}#(tmux-git '#{pane_current_path}')"
+          set -g status-right "#[fg=white]#(whoami)@#H#[fg=brightblack] | #[fg=brightblack] #[fg=green]#{b:pane_current_path}#(tmux-git #{pane_id})"
 
           # --- Pane & Message Styling ---
           set -g pane-border-style "fg=brightblack"
