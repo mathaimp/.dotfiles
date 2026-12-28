@@ -32,10 +32,8 @@
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
           ];
-          trusted-users = [
-            "root"
-            "@wheel"
-          ];
+          # Only root: a trusted user can make the daemon skip its checks, which amounts to root without a password.
+          trusted-users = [ "root" ];
           sandbox = true;
           auto-optimise-store = true;
           allowed-users = [
