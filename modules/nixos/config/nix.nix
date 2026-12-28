@@ -1,4 +1,3 @@
-{ inputs, ... }:
 {
   flake.nixosModules.nix =
     {
@@ -61,17 +60,6 @@
         MemoryHigh = "8G"; # throttle above this
         MemoryMax = "10G"; # OOM-kill builds above this
         Nice = 10;
-      };
-
-      # System AutoUpgrade
-      system.autoUpgrade = {
-        enable = true;
-        flake = inputs.self.outPath;
-        flags = [
-          "-L" # print build logs
-        ];
-        dates = "05:00";
-        randomizedDelaySec = "45min";
       };
     };
 }

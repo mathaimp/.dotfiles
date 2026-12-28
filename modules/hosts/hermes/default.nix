@@ -11,7 +11,7 @@
   };
 
   flake.nixosModules.hostHermes =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       imports = [
         inputs.home-manager.nixosModules.default
@@ -69,6 +69,34 @@
         useUserPackages = true;
         useGlobalPkgs = true;
       };
+
+      # Rebuilds every night from the main branch on GitHub. Anything rebuilt here without being pushed is undone by
+      # the next run.
+      system.autoUpgrade = {
+        enable = true;
+        flake = "github:mathaimp/.dotfiles";
+        upgrade = false; # only updates channels, which flakes don't use
+        flags = [
+          "-L" # print build logs
+        ];
+        dates = "05:00";
+        randomizedDelaySec = "45min";
+      };
+
+      # The flake needs the private nix-secrets repo. Root gets its own copy of the read-only deploy key, because the
+      # one in ~/.ssh only exists while the user is logged in. Port 443, as in the home ssh module.
+      sops.secrets."private_keys/github" = { };
+      systemd.services.nixos-upgrade.environment.GIT_SSH_COMMAND = toString [
+        "ssh"
+        "-i ${config.sops.secrets."private_keys/github".path}"
+        "-o IdentitiesOnly=yes"
+        "-o HostName=ssh.github.com"
+        "-o Port=443"
+        "-o HostKeyAlias=github.com"
+      ];
+      # From https://api.github.com/meta
+      programs.ssh.knownHosts."github.com".publicKey =
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
 
       networking.hostName = "hermes";
       system.stateVersion = "24.05";
