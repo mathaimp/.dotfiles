@@ -33,6 +33,13 @@ ALIASES = {"802-11-wireless": "wifi", "802-11-wireless-security": "wifi-security
 MACHINE_ONLY = {"connection": ["interface-name", "timestamp"], "wifi": ["mac-address", "seen-bssids"], "ethernet": ["mac-address"]}
 LOGIN_SECTIONS = ["wifi-security", "802-1x", "vpn", "vpn-secrets"]
 KINDS = {"wifi": "Wi-Fi", "ethernet": "wired", "vpn": "VPN"}
+# Where NetworkManager's import tools put certificates. Files are only synced inside these folders: encryption doesn't
+# prove who wrote the shared copy, so without this, push access to it would mean writing any file in the home folder.
+CERT_FOLDERS = [".local/share/networkmanagement/certificates", ".cert"]
+
+
+def in_cert_folder(path):
+    return any((HOME / folder).resolve() in path.resolve().parents for folder in CERT_FOLDERS)
 
 
 class Network:
@@ -62,6 +69,7 @@ class Network:
         self.label = f"{self.name} ({KINDS.get(self.type, self.type)})"
 
         self.missing_files = False
+        self.misplaced_file = None
         self.files = files if files is not None else self.read_files()
 
     def read_files(self):
@@ -70,7 +78,9 @@ class Network:
             for value in self.sections.get(name, {}).values():
                 path = Path(value.removeprefix("file://"))
                 if path.is_relative_to(HOME):
-                    if path.is_file():
+                    if path.is_file() and not in_cert_folder(path):
+                        self.misplaced_file = path
+                    elif path.is_file():
                         files[str(path.relative_to(HOME))] = base64.b64encode(path.read_bytes()).decode()
                     else:
                         self.missing_files = True
@@ -143,6 +153,9 @@ def load_shared():
         network = Network(entry["profile"], {f["path"]: f["data"] for f in entry.get("files") or []})
         if network.type not in KINDS or not network.name:
             sys.exit(f"Stopped: the entry {entry.get('name')!r} in {SHARED} has no valid type or name. Nothing was changed.")
+        for file in network.files:
+            if not in_cert_folder(HOME / file):
+                sys.exit(f"Stopped: the entry {entry.get('name')!r} in {SHARED} would write {file!r}, which isn't in a certificate folder. Nothing was changed.")
         networks[network.key] = network
     return networks
 
@@ -180,6 +193,9 @@ def decide(here, shared, last):
     """What to do with one network: "get", "share", "remove here", "remove everywhere", "skip" or None."""
     here_now = here and here.digest()
     shared_now = shared and shared.digest()
+    if here and here.misplaced_file:
+        print(f"! {here.label} uses {here.misplaced_file}; not syncing it. Move the file into ~/{CERT_FOLDERS[1]} and update the network")
+        return None
     if here and here.missing_files:
         if shared:
             return "get"
