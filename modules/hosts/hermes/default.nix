@@ -31,11 +31,11 @@
         self.nixosModules.cloudflare-warp
         self.nixosModules.immich
         self.nixosModules.jellyfin
-        self.nixosModules.jellyseerr
         self.nixosModules.glance
         self.nixosModules.prowlarr
         self.nixosModules.qbittorrent
         self.nixosModules.radarr
+        self.nixosModules.seerr
         self.nixosModules.sonarr
         self.nixosModules.tailscale
         self.nixosModules.vaultwarden

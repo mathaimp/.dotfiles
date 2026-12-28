@@ -107,8 +107,8 @@
                           icon = "si:jellyfin";
                         }
                         {
-                          title = "Jellyseerr";
-                          url = "https://jellyseerr.mathai.duckdns.org/";
+                          title = "Seerr";
+                          url = "https://seerr.mathai.duckdns.org/";
                           icon = "si:themoviedatabase";
                         }
                         # {
