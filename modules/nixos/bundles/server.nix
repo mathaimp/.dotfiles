@@ -9,6 +9,7 @@
       imports = [
         self.nixosModules.nix
         self.nixosModules.networking
+        self.nixosModules.network-sync
         self.nixosModules.nh
         self.nixosModules.nix-ld
         self.nixosModules.fail2ban

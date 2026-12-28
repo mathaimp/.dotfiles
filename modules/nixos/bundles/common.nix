@@ -10,6 +10,7 @@
         self.nixosModules.nix
         self.nixosModules.audio
         self.nixosModules.networking
+        self.nixosModules.network-sync
         self.nixosModules.nh
         self.nixosModules.nix-ld
         self.nixosModules.sops

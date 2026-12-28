@@ -71,6 +71,8 @@
       '';
 
       networking.hostName = "ares";
+      # Lets NetworkManager run the campus VPN (the profile itself was imported with nmcli).
+      networking.networkmanager.plugins = [ pkgs.networkmanager-openvpn ];
       system.stateVersion = "24.05";
     };
 }
