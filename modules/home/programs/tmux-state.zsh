@@ -6,8 +6,8 @@ autoload -Uz add-zsh-hook
 
 typeset -g _tmux_state_min=10
 typeset -g _tmux_state_pid _tmux_state_start _tmux_state_track
-# claude reports its own state through hooks instead.
-typeset -ga _tmux_state_ignore=(nvim vim vi nano less man bat htop btop top nvitop ssh claude opencode lazygit yazi fzf watch tmux)
+# claude and agy report their own state through hooks instead.
+typeset -ga _tmux_state_ignore=(nvim vim vi nano less man bat htop btop top nvitop ssh claude agy workmux wm opencode lazygit yazi fzf watch tmux)
 
 _tmux_state_preexec() {
   local words=(${(z)1})

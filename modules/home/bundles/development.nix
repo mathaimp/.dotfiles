@@ -14,7 +14,9 @@
     {
       imports = [
         self.homeModules.direnv
+        self.homeModules.neon-watch
         self.homeModules.pi
+        self.homeModules.workmux
       ];
 
       home.packages = with pkgs; [

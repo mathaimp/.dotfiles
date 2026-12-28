@@ -50,6 +50,10 @@
             "dialout"
             "i2c" # ddcutil: external monitor brightness
           ];
+          sshKeys = [
+            # Nothing phone
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDZuKdhHO+yxp5chNs7gEi2JaHCfqcv/ydVkxsT+JdTE nothing"
+          ];
         };
         secure-boot.wait-for-network = false;
       };
