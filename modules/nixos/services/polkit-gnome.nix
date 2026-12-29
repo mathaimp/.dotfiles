@@ -16,6 +16,10 @@
           wantedBy = [ "graphical-session.target" ];
           wants = [ "graphical-session.target" ];
           after = [ "graphical-session.target" ];
+          partOf = [ "graphical-session.target" ];
+          # Logging out takes the display away before the session target stops, so the agent fails until the next
+          # login. With the default limit systemd gives up after five tries and a quick re-login has no agent.
+          startLimitIntervalSec = 0;
           serviceConfig = {
             Type = "simple";
             ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
