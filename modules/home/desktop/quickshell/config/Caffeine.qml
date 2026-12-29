@@ -8,8 +8,19 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property bool enabled: false
+    // Starts as preferences.quickshell.keepAwake (settings.json, written by Home Manager).
+    property bool enabled: settings.keepAwake
     property var timeout: null // seconds remaining, or null for no timeout
+
+    FileView {
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/settings.json"
+        blockLoading: true
+
+        JsonAdapter {
+            id: settings
+            property bool keepAwake: false
+        }
+    }
 
     function toggle() {
         timeout = null;

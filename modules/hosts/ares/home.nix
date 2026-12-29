@@ -21,6 +21,7 @@
 
       self.homeModules.rclone
     ];
+    preferences.quickshell.keepAwake = true;
     home.stateVersion = "24.05";
   };
 }
