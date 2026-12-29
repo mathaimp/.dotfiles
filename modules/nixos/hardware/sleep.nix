@@ -7,7 +7,8 @@
       # Extra config options for systemd-logind.
       logind.settings.Login = {
         HandlePowerKey = "suspend";
-        HandleLidSwitch = "hibernate";
+        # Not hibernate: when it fails, the Nvidia driver blocks every retry and the laptop stays awake in the bag.
+        HandleLidSwitch = "suspend";
         HandleLidSwitchExternalPower = "suspend";
       };
 
