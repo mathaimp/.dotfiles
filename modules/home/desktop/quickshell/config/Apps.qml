@@ -7,7 +7,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // Terminal used for Terminal=true entries (Quickshell's execute() doesn't open one).
+    // Terminal used for Terminal=true entries.
     property var terminal: ["ghostty", "-e"]
 
     readonly property var entries: {
@@ -129,15 +129,18 @@ Singleton {
         return scored.filter(pinned).concat(scored.filter(a => !pinned(a)));
     }
 
+    // Run a command as its own systemd user service. Started directly, it would live in the shell's
+    // service: closed whenever that restarts, and inheriting its Mesa-only EGL setting.
+    // ExitType=cgroup keeps apps alive whose first process hands over to another and exits.
+    function run(command, name, workingDirectory) {
+        const dir = workingDirectory ? ["--working-directory=" + workingDirectory] : [];
+        Quickshell.execDetached(["systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", "--description=" + name, "--property=ExitType=cgroup", "--property=OOMPolicy=continue"].concat(dir, ["--"], command));
+    }
+
     function launch(app) {
         AppUsage.record(app.id);
         Panels.launcherScreen = null;
         // Let the launcher close (and release keyboard focus) before the app starts.
-        Qt.callLater(() => {
-            if (app.runInTerminal && app.command)
-                Quickshell.execDetached(terminal.concat(app.command));
-            else
-                app.execute();
-        });
+        Qt.callLater(() => run(app.runInTerminal ? terminal.concat(app.command) : app.command, app.name, app.workingDirectory));
     }
 }

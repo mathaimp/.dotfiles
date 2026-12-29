@@ -135,7 +135,7 @@ Rectangle {
                 font.family: Theme.font
                 font.pixelSize: 13
                 color: Qt.alpha(Theme.fg, 0.85)
-                onLinkActivated: link => Qt.openUrlExternally(link)
+                onLinkActivated: link => Apps.run(["xdg-open", link], "Notification link")
             }
 
             Flow {
