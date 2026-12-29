@@ -4,6 +4,7 @@
     imports = [
       self.homeModules.preferences
       self.homeModules.clipse
+      self.homeModules.mimeApps
       self.homeModules.swayosd
       self.homeModules.xdg
     ];
