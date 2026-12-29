@@ -56,6 +56,8 @@ ShellRoot {
         }
     }
 
+    BatteryWarning {}
+
     // Bluetooth pairing prompts (also instantiates the BluetoothAgent singleton at startup).
     Variants {
         model: Quickshell.screens
