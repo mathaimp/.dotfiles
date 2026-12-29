@@ -1,6 +1,7 @@
 {
   flake.homeModules.tmux =
     {
+      config,
       pkgs,
       lib,
       ...
@@ -95,6 +96,51 @@
         count " $B" "?" "''${f[13]}"
         printf '#[fg=brightblack] | %s' "$out"
       '';
+      # Runs on every resurrect save, before the file becomes the one to restore.
+      saveAgents = pkgs.writeShellApplication {
+        name = "tmux-save-agents";
+        runtimeInputs = with pkgs; [
+          coreutils
+          gawk
+          jq
+          procps
+          tmux
+        ];
+        text = ''
+          file=$1
+          tab=$'\t'
+
+          # Claude keeps the conversation of each running process in ~/.claude/sessions/<pid>.json
+          conversations=$(
+            tmux list-panes -a -F "#{session_name}$tab#{window_index}$tab#{pane_index}$tab#{pane_pid}" |
+              while IFS=$tab read -r session window pane pid; do
+                for p in "$pid" $(pgrep -P "$pid"); do
+                  id=$(jq -r '.sessionId // empty' "$HOME/.claude/sessions/$p.json" 2> /dev/null) || continue
+                  printf '%s\t%s\t%s\t%s\n' "$session" "$window" "$pane" "$id"
+                  break
+                done
+              done
+          ) || true
+
+          # Agents come back in their own conversation instead of with their first prompt again.
+          # Lines that are not records are the rest of a multi-line command.
+          awk -F '\t' -v OFS='\t' '
+            NR == FNR { id[$1 FS $2 FS $3] = $4; next }
+            # /nix/store/.../bin/nvim -> nvim, which is what resurrect looks for
+            $1 == "pane" { sub(/^:\/nix\/store\/[^ ]*\/bin\//, ":", $11) }
+            $1 == "pane" && $10 == "claude" {
+              key = $2 FS $3 FS $6
+              $11 = ":claude " (id[key] != "" ? "--resume " id[key] : "--continue")
+            }
+            $1 == "pane" && $10 == "agy" { $11 = ":agy --continue" }
+            /^(grouped_session|pane|window|state)\t/
+          ' <(printf '%s\n' "$conversations") "$file" > "$file.new"
+          mv "$file.new" "$file"
+
+          # A crash right after saving must not leave an empty file
+          sync "$file"
+        '';
+      };
     in
     {
       home.packages = [
@@ -109,9 +155,18 @@
         prefix = "C-Space";
         baseIndex = 1;
         sensibleOnTop = false;
+        historyLimit = 50000; # agents print a lot
         plugins = with pkgs; [
           tmuxPlugins.vim-tmux-navigator
           tmuxPlugins.yank
+          {
+            plugin = tmuxPlugins.resurrect;
+            extraConfig = ''
+              set -g @resurrect-dir '${config.xdg.stateHome}/tmux/resurrect'
+              set -g @resurrect-processes 'claude agy'
+              set -g @resurrect-hook-post-save-layout '${lib.getExe saveAgents}'
+            '';
+          }
         ];
         extraConfig = ''
           set-option -ga terminal-overrides ",xterm*:Tc"
@@ -136,6 +191,9 @@
           bind -n M-L next-window
 
           set-option -g allow-passthrough on
+          # Shift+Enter for a new line in Claude
+          set -s extended-keys on
+          set -as terminal-features "xterm*:extkeys"
           set -g set-clipboard on
 
           # --- Status Bar General ---
@@ -171,6 +229,12 @@
           set -g pane-border-style "fg=brightblack"
           set -g pane-active-border-style "fg=brightblack"
           set -g message-style "fg=brightblack,bg=default"
+
+          # --- Save every 15 minutes, restore when tmux starts ---
+          # Not in plugins: it saves from status-right, so it has to load after that is set.
+          # -b: otherwise tmux waits for the restore and then opens an extra empty session
+          set -g @continuum-restore on
+          run-shell -b ${pkgs.tmuxPlugins.continuum.rtp}
         '';
       };
     };

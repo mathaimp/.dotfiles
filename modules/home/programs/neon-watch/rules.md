@@ -1,0 +1,2 @@
+- No extra files or features I didn't ask for.
+- Ask before adding dependencies.
