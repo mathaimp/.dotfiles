@@ -60,10 +60,20 @@ _: {
           inherit (config.preferences.quickshell) keepAwake;
         };
 
-        # Render on the AMD iGPU via Mesa only; otherwise glvnd also loads the Nvidia EGL driver (~34 MB).
-        systemd.user.services.quickshell.Service.Environment = [
-          "__EGL_VENDOR_LIBRARY_FILENAMES=/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json"
-        ];
+        systemd.user.services.quickshell = {
+          Unit = {
+            PartOf = [ "graphical-session.target" ];
+            # Keep retrying: a quick re-login otherwise hits the restart limit and has no bar (see polkit-gnome.nix).
+            StartLimitIntervalSec = 0;
+          };
+          Service = {
+            RestartSec = 1;
+            # Render on the AMD iGPU via Mesa only; otherwise glvnd also loads the Nvidia EGL driver (~34 MB).
+            Environment = [
+              "__EGL_VENDOR_LIBRARY_FILENAMES=/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json"
+            ];
+          };
+        };
       };
     };
 }
